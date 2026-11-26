@@ -23,8 +23,8 @@ public static partial class MemoryPackSerializer
     {
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>())
         {
-            var array = AllocateUninitializedArray<byte>(Unsafe.SizeOf<T>());
-            Unsafe.WriteUnaligned(ref GetArrayDataReference(array), value);
+            var array = AllocateUninitializedArray<byte>(UnmanagedLayout.SizeOf<T>());
+            UnmanagedLayout.Write(ref GetArrayDataReference(array), value);
             return array;
         }
 #if NET7_0_OR_GREATER
@@ -95,9 +95,9 @@ public static partial class MemoryPackSerializer
         ref var bufferWriterRef = ref Unsafe.AsRef(in bufferWriter);
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>())
         {
-            var buffer = bufferWriterRef.GetSpan(Unsafe.SizeOf<T>());
-            Unsafe.WriteUnaligned(ref MemoryMarshal.GetReference(buffer), value);
-            bufferWriterRef.Advance(Unsafe.SizeOf<T>());
+            var buffer = bufferWriterRef.GetSpan(UnmanagedLayout.SizeOf<T>());
+            UnmanagedLayout.Write(ref MemoryMarshal.GetReference(buffer), value);
+            bufferWriterRef.Advance(UnmanagedLayout.SizeOf<T>());
             return;
         }
 #if NET7_0_OR_GREATER

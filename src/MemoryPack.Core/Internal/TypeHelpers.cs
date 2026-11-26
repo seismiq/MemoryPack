@@ -65,7 +65,8 @@ internal static class TypeHelpers
                 {
                     var elementType = type.GetElementType();
                     bool containsReference = (bool)(isReferenceOrContainsReferences.MakeGenericMethod(elementType!).Invoke(null, null)!);
-                    if (!containsReference)
+                    // when the layout is converted, an array of the type whose layout differs can not be copied at once.
+                    if (!containsReference && (!UnmanagedLayout.IsConverting || UnmanagedLayoutInfo.Get(elementType!).IsNative))
                     {
                         IsUnmanagedSZArray = true;
                         UnmanagedSZArrayElementSize = (int)unsafeSizeOf.MakeGenericMethod(elementType!).Invoke(null, null)!;
@@ -74,7 +75,8 @@ internal static class TypeHelpers
 #if NET7_0_OR_GREATER
                 else
                 {
-                    if (typeof(IFixedSizeMemoryPackable).IsAssignableFrom(type))
+                    // Size is the sum of the size in memory, it is not the size of the binary when the layout is converted.
+                    if (!UnmanagedLayout.IsConverting && typeof(IFixedSizeMemoryPackable).IsAssignableFrom(type))
                     {
                         var prop = type.GetProperty("global::MemoryPack.IFixedSizeMemoryPackable.Size", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
                         if (prop != null)

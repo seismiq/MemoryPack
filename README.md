@@ -153,6 +153,26 @@ int? id = sample.Id; // implicit conversion(or `ToNullable()`, `HasValue`, `Valu
 
 When `T` is a primitive type (`int`, `long`, `double`, `bool`, etc.) or an `enum`, the binary is compatible with `Nullable<T>`, so you can replace `T?` with `SafeNullable<T>` and both can read each other's binary. In other types (`Guid`, `decimal`, user-defined struct, etc.), the size is different from `Nullable<T>` and the binary is **not** compatible.
 
+### Layout of unmanaged structs in other runtimes
+
+An unmanaged struct is serialized as its memory layout, and runtimes do not always give a type the same layout. Mono (Unity, and .NET on WebAssembly) keeps the declared order of the fields of a `[StructLayout(LayoutKind.Auto)]` struct such as `DateTimeOffset` and `ValueTuple`, where CoreCLR reorders them; and a 32 bit runtime rounds the size of such a struct differently from a 64 bit one. So, for example, a WebAssembly client and a server can not read each other's `DateTimeOffset`, `ValueTuple` or the argument tuples of an RPC framework.
+
+To make the binary the same in all runtimes, enable the AppContext switch `MemoryPack.UseCoreClrUnmanagedLayout` before MemoryPack is used.
+
+```csharp
+AppContext.SetSwitch(MemoryPackUnmanagedLayout.SwitchName, true);
+```
+
+```xml
+<ItemGroup>
+    <RuntimeHostConfigurationOption Include="MemoryPack.UseCoreClrUnmanagedLayout" Value="true" />
+</ItemGroup>
+```
+
+When it is enabled, an unmanaged struct is always written in the layout that 64 bit CoreCLR gives it. On 64 bit CoreCLR (and NativeAOT) that is the memory itself, so the binary and the performance do not change, and the switch is not required there. On the other runtimes, a type whose layout differs is converted field by field (padding is written as zero); a type whose layout is already the same is still copied as its memory. It covers values at the top level, members, and elements of arrays and collections, with no change to your types.
+
+The switch is off by default, so an existing binary that was written by Unity or another Mono runtime can still be read. Types whose layout depends on the hardware (`Vector128<T>`, `Vector<T>`, etc.) and, on a 32 bit runtime, pointer-sized types (`nint`, `nuint`) have no common layout and throw `MemoryPackSerializationException` when the switch is enabled. The layout of 64 bit CoreCLR is the one of .NET 8 or later; note that `DateTimeOffset` itself changed in .NET 10, see the section above.
+
 Define `[MemoryPackable]` `class` / `struct` / `record` / `record struct`
 ---
 `[MemoryPackable]` can annotate to any `class`, `struct`, `record`, `record struct` and `interface`. If a type is `struct` or `record struct` which contains no reference types ([C# Unmanaged types](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/unmanaged-types)) any additional annotation (ignore, include, constructor, callbacks) is not used, that serialize/deserialize directly from the memory.

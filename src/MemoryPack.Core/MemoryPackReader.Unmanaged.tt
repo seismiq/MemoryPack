@@ -8,8 +8,9 @@
     string MakeT(int count) => string.Join(", ", Enumerable.Range(1, count).Select(x => $"T{x}"));
     string MakeArgs(int count) => string.Join(", ", Enumerable.Range(1, count).Select(x => $"out T{x} value{x}"));
     string MakeWhere(int count) => string.Join("\r\n        ", Enumerable.Range(1, count).Select(x => $"where T{x} : unmanaged"));
-    string MakeSize(int count) => string.Join(" + ", Enumerable.Range(1, count).Select(x => $"Unsafe.SizeOf<T{x}>()"));
+    string MakeSize(int count) => string.Join(" + ", Enumerable.Range(1, count).Select(x => $"UnmanagedLayout.SizeOf<T{x}>()"));
 #>
+using MemoryPack.Internal;
 using System.Buffers;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -28,9 +29,9 @@ public ref partial struct MemoryPackReader
     {
         var size = <#= MakeSize(i) #>;
         ref var spanRef = ref GetSpanReference(size);
-        value1 = Unsafe.ReadUnaligned<T1>(ref spanRef);
+        value1 = UnmanagedLayout.Read<T1>(ref spanRef);
 <# for(var j = 2; j <= i; j++) { #>
-        value<#= j #> = Unsafe.ReadUnaligned<T<#= j #>>(ref Unsafe.Add(ref spanRef, <#= MakeSize(j - 1) #>));
+        value<#= j #> = UnmanagedLayout.Read<T<#= j #>>(ref Unsafe.Add(ref spanRef, <#= MakeSize(j - 1) #>));
 <# } #>
         Advance(size);
     }

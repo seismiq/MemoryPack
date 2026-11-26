@@ -28,12 +28,12 @@ public sealed class TwoDimensionalArrayFormatter<T> : MemoryPackFormatter<T?[,]>
 #if NET7_0_OR_GREATER
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<T?>())
         {
-            var byteCount = Unsafe.SizeOf<T>() * i * j;
+            var byteCount = UnmanagedLayout.SizeOf<T>() * i * j;
             ref var src = ref MemoryMarshal.GetArrayDataReference(value);
             ref var dest = ref writer.GetSpanReference(byteCount + 4);
 
             Unsafe.WriteUnaligned(ref dest, value.Length);
-            Unsafe.CopyBlockUnaligned(ref Unsafe.Add(ref dest, 4), ref src, (uint)byteCount);
+            UnmanagedLayout.CopyToWire<T>(ref Unsafe.Add(ref dest, 4), ref src, (uint)byteCount);
             writer.Advance(byteCount + 4);
         }
         else
@@ -89,10 +89,10 @@ public sealed class TwoDimensionalArrayFormatter<T> : MemoryPackFormatter<T?[,]>
 #if NET7_0_OR_GREATER
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<T?>())
         {
-            var byteCount = checked(Unsafe.SizeOf<T>() * iLength * jLength);
+            var byteCount = checked(UnmanagedLayout.SizeOf<T>() * iLength * jLength);
             ref var dest = ref MemoryMarshal.GetArrayDataReference(value);
             ref var src = ref reader.GetSpanReference(byteCount);
-            Unsafe.CopyBlockUnaligned(ref dest, ref src, (uint)byteCount);
+            UnmanagedLayout.CopyFromWire<T>(ref dest, ref src, (uint)byteCount);
 
             reader.Advance(byteCount);
         }
@@ -146,12 +146,12 @@ public sealed class ThreeDimensionalArrayFormatter<T> : MemoryPackFormatter<T?[,
 #if NET7_0_OR_GREATER
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<T?>())
         {
-            var byteCount = Unsafe.SizeOf<T>() * i * j * k;
+            var byteCount = UnmanagedLayout.SizeOf<T>() * i * j * k;
             ref var src = ref MemoryMarshal.GetArrayDataReference(value);
             ref var dest = ref writer.GetSpanReference(byteCount + 4);
 
             Unsafe.WriteUnaligned(ref dest, value.Length);
-            Unsafe.CopyBlockUnaligned(ref Unsafe.Add(ref dest, 4), ref src, (uint)byteCount);
+            UnmanagedLayout.CopyToWire<T>(ref Unsafe.Add(ref dest, 4), ref src, (uint)byteCount);
             writer.Advance(byteCount + 4);
         }
         else
@@ -206,10 +206,10 @@ public sealed class ThreeDimensionalArrayFormatter<T> : MemoryPackFormatter<T?[,
 #if NET7_0_OR_GREATER
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<T?>())
         {
-            var byteCount = checked(Unsafe.SizeOf<T>() * iLength * jLength * kLength);
+            var byteCount = checked(UnmanagedLayout.SizeOf<T>() * iLength * jLength * kLength);
             ref var dest = ref MemoryMarshal.GetArrayDataReference(value);
             ref var src = ref reader.GetSpanReference(byteCount);
-            Unsafe.CopyBlockUnaligned(ref dest, ref src, (uint)byteCount);
+            UnmanagedLayout.CopyFromWire<T>(ref dest, ref src, (uint)byteCount);
 
             reader.Advance(byteCount);
         }
@@ -271,12 +271,12 @@ public sealed class FourDimensionalArrayFormatter<T> : MemoryPackFormatter<T?[,,
 #if NET7_0_OR_GREATER
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<T?>())
         {
-            var byteCount = Unsafe.SizeOf<T>() * i * j * k * l;
+            var byteCount = UnmanagedLayout.SizeOf<T>() * i * j * k * l;
             ref var src = ref MemoryMarshal.GetArrayDataReference(value);
             ref var dest = ref writer.GetSpanReference(byteCount + 4);
 
             Unsafe.WriteUnaligned(ref dest, value.Length);
-            Unsafe.CopyBlockUnaligned(ref Unsafe.Add(ref dest, 4), ref src, (uint)byteCount);
+            UnmanagedLayout.CopyToWire<T>(ref Unsafe.Add(ref dest, 4), ref src, (uint)byteCount);
             writer.Advance(byteCount + 4);
         }
         else
@@ -331,10 +331,10 @@ public sealed class FourDimensionalArrayFormatter<T> : MemoryPackFormatter<T?[,,
 #if NET7_0_OR_GREATER
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<T?>())
         {
-            var byteCount = checked(Unsafe.SizeOf<T>() * iLength * jLength * kLength * lLength);
+            var byteCount = checked(UnmanagedLayout.SizeOf<T>() * iLength * jLength * kLength * lLength);
             ref var dest = ref MemoryMarshal.GetArrayDataReference(value);
             ref var src = ref reader.GetSpanReference(byteCount);
-            Unsafe.CopyBlockUnaligned(ref dest, ref src, (uint)byteCount);
+            UnmanagedLayout.CopyFromWire<T>(ref dest, ref src, (uint)byteCount);
 
             reader.Advance(byteCount);
         }

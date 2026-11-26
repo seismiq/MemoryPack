@@ -1,4 +1,5 @@
-﻿using System.Buffers;
+﻿using MemoryPack.Internal;
+using System.Buffers;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -466,9 +467,9 @@ public ref partial struct MemoryPackReader
     public T1 ReadUnmanaged<T1>()
         where T1 : unmanaged
     {
-        var size = Unsafe.SizeOf<T1>();
+        var size = UnmanagedLayout.SizeOf<T1>();
         ref var spanRef = ref GetSpanReference(size);
-        var value1 = Unsafe.ReadUnaligned<T1>(ref spanRef);
+        var value1 = UnmanagedLayout.Read<T1>(ref spanRef);
         Advance(size);
         return value1;
     }
@@ -753,10 +754,10 @@ public ref partial struct MemoryPackReader
 
         if (length == 0) return Array.Empty<T>();
 
-        var byteCount = checked(length * Unsafe.SizeOf<T>());
+        var byteCount = checked(length * UnmanagedLayout.SizeOf<T>());
         ref var src = ref GetSpanReference(byteCount);
         var dest = AllocateUninitializedArray<T>(length);
-        Unsafe.CopyBlockUnaligned(ref Unsafe.As<T, byte>(ref GetArrayDataReference(dest)), ref src, (uint)byteCount);
+        UnmanagedLayout.CopyFromWire<T>(ref Unsafe.As<T, byte>(ref GetArrayDataReference(dest)), ref src, (uint)byteCount);
         Advance(byteCount);
 
         return dest;
@@ -777,7 +778,7 @@ public ref partial struct MemoryPackReader
             return;
         }
 
-        var byteCount = checked(length * Unsafe.SizeOf<T>());
+        var byteCount = checked(length * UnmanagedLayout.SizeOf<T>());
         ref var src = ref GetSpanReference(byteCount);
 
         if (value == null || value.Length != length)
@@ -786,7 +787,7 @@ public ref partial struct MemoryPackReader
         }
 
         ref var dest = ref Unsafe.As<T, byte>(ref GetArrayDataReference(value));
-        Unsafe.CopyBlockUnaligned(ref dest, ref src, (uint)byteCount);
+        UnmanagedLayout.CopyFromWire<T>(ref dest, ref src, (uint)byteCount);
 
         Advance(byteCount);
     }
@@ -806,7 +807,7 @@ public ref partial struct MemoryPackReader
             return;
         }
 
-        var byteCount = checked(length * Unsafe.SizeOf<T>());
+        var byteCount = checked(length * UnmanagedLayout.SizeOf<T>());
         ref var src = ref GetSpanReference(byteCount);
 
         if (value == null || value.Length != length)
@@ -815,7 +816,7 @@ public ref partial struct MemoryPackReader
         }
 
         ref var dest = ref Unsafe.As<T, byte>(ref MemoryMarshal.GetReference(value));
-        Unsafe.CopyBlockUnaligned(ref dest, ref src, (uint)byteCount);
+        UnmanagedLayout.CopyFromWire<T>(ref dest, ref src, (uint)byteCount);
 
         Advance(byteCount);
     }
@@ -838,10 +839,10 @@ public ref partial struct MemoryPackReader
                 value = AllocateUninitializedArray<T>(length);
             }
 
-            var byteCount = checked(length * Unsafe.SizeOf<T>());
+            var byteCount = checked(length * UnmanagedLayout.SizeOf<T>());
             ref var src = ref GetSpanReference(byteCount);
             ref var dest = ref Unsafe.As<T, byte>(ref MemoryMarshal.GetReference(value)!);
-            Unsafe.CopyBlockUnaligned(ref dest, ref src, (uint)byteCount);
+            UnmanagedLayout.CopyFromWire<T>(ref dest, ref src, (uint)byteCount);
 
             Advance(byteCount);
         }
@@ -881,10 +882,10 @@ public ref partial struct MemoryPackReader
                 value = AllocateUninitializedArray<T>(length);
             }
 
-            var byteCount = checked(length * Unsafe.SizeOf<T>());
+            var byteCount = checked(length * UnmanagedLayout.SizeOf<T>());
             ref var src = ref GetSpanReference(byteCount);
             ref var dest = ref Unsafe.As<T, byte>(ref MemoryMarshal.GetReference(value)!);
-            Unsafe.CopyBlockUnaligned(ref dest, ref src, (uint)byteCount);
+            UnmanagedLayout.CopyFromWire<T>(ref dest, ref src, (uint)byteCount);
 
             Advance(byteCount);
         }
@@ -921,7 +922,7 @@ public ref partial struct MemoryPackReader
             return;
         }
 
-        var byteCount = checked(length * Unsafe.SizeOf<T>());
+        var byteCount = checked(length * UnmanagedLayout.SizeOf<T>());
         ref var src = ref GetSpanReference(byteCount);
 
         var span = MemoryMarshal.CreateReadOnlySpan(ref src, byteCount);

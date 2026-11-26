@@ -30,12 +30,12 @@ public static partial class MemoryPackSerializer
     {
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>())
         {
-            if (buffer.Length < Unsafe.SizeOf<T>())
+            if (buffer.Length < UnmanagedLayout.SizeOf<T>())
             {
-                MemoryPackSerializationException.ThrowInvalidRange(Unsafe.SizeOf<T>(), buffer.Length);
+                MemoryPackSerializationException.ThrowInvalidRange(UnmanagedLayout.SizeOf<T>(), buffer.Length);
             }
-            value = Unsafe.ReadUnaligned<T>(ref MemoryMarshal.GetReference(buffer));
-            return Unsafe.SizeOf<T>();
+            value = UnmanagedLayout.Read<T>(ref MemoryMarshal.GetReference(buffer));
+            return UnmanagedLayout.SizeOf<T>();
         }
 
         var state = threadStaticReaderOptionalState;
@@ -77,17 +77,17 @@ public static partial class MemoryPackSerializer
     {
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>())
         {
-            int sizeOfT = Unsafe.SizeOf<T>();
+            int sizeOfT = UnmanagedLayout.SizeOf<T>();
             if (buffer.Length < sizeOfT)
             {
-                MemoryPackSerializationException.ThrowInvalidRange(Unsafe.SizeOf<T>(), (int)buffer.Length);
+                MemoryPackSerializationException.ThrowInvalidRange(UnmanagedLayout.SizeOf<T>(), (int)buffer.Length);
             }
 
             ReadOnlySequence<byte> sliced = buffer.Slice(0, sizeOfT);
 
             if (sliced.IsSingleSegment)
             {
-                value = Unsafe.ReadUnaligned<T>(ref MemoryMarshal.GetReference(sliced.FirstSpan));
+                value = UnmanagedLayout.Read<T>(ref MemoryMarshal.GetReference(sliced.FirstSpan));
                 return sizeOfT;
             }
             else
@@ -107,7 +107,7 @@ public static partial class MemoryPackSerializer
                     }
 
                     sliced.CopyTo(tempSpan);
-                    value = Unsafe.ReadUnaligned<T>(ref MemoryMarshal.GetReference(tempSpan));
+                    value = UnmanagedLayout.Read<T>(ref MemoryMarshal.GetReference(tempSpan));
                     return sizeOfT;
                 }
                 finally

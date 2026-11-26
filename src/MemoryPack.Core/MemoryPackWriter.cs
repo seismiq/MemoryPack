@@ -1,4 +1,5 @@
-﻿using System.Buffers;
+﻿using MemoryPack.Internal;
+using System.Buffers;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -204,7 +205,7 @@ public ref partial struct MemoryPackWriter<TBufferWriter>
             return 4;
         }
 
-        return (Unsafe.SizeOf<T>() * value.Length) + 4;
+        return (UnmanagedLayout.SizeOf<T>() * value.Length) + 4;
     }
 
     // Write methods
@@ -619,14 +620,14 @@ public ref partial struct MemoryPackWriter<TBufferWriter>
             return;
         }
 
-        var srcLength = Unsafe.SizeOf<T>() * value.Length;
+        var srcLength = UnmanagedLayout.SizeOf<T>() * value.Length;
         var allocSize = srcLength + 4;
 
         ref var dest = ref GetSpanReference(allocSize);
         ref var src = ref Unsafe.As<T, byte>(ref GetArrayDataReference(value));
 
         Unsafe.WriteUnaligned(ref dest, value.Length);
-        Unsafe.CopyBlockUnaligned(ref Unsafe.Add(ref dest, 4), ref src, (uint)srcLength);
+        UnmanagedLayout.CopyToWire<T>(ref Unsafe.Add(ref dest, 4), ref src, (uint)srcLength);
 
         Advance(allocSize);
     }
@@ -640,14 +641,14 @@ public ref partial struct MemoryPackWriter<TBufferWriter>
             return;
         }
 
-        var srcLength = Unsafe.SizeOf<T>() * value.Length;
+        var srcLength = UnmanagedLayout.SizeOf<T>() * value.Length;
         var allocSize = srcLength + 4;
 
         ref var dest = ref GetSpanReference(allocSize);
         ref var src = ref Unsafe.As<T, byte>(ref MemoryMarshal.GetReference(value));
 
         Unsafe.WriteUnaligned(ref dest, value.Length);
-        Unsafe.CopyBlockUnaligned(ref Unsafe.Add(ref dest, 4), ref src, (uint)srcLength);
+        UnmanagedLayout.CopyToWire<T>(ref Unsafe.Add(ref dest, 4), ref src, (uint)srcLength);
 
         Advance(allocSize);
     }
@@ -661,14 +662,14 @@ public ref partial struct MemoryPackWriter<TBufferWriter>
             return;
         }
 
-        var srcLength = Unsafe.SizeOf<T>() * value.Length;
+        var srcLength = UnmanagedLayout.SizeOf<T>() * value.Length;
         var allocSize = srcLength + 4;
 
         ref var dest = ref GetSpanReference(allocSize);
         ref var src = ref Unsafe.As<T, byte>(ref MemoryMarshal.GetReference(value));
 
         Unsafe.WriteUnaligned(ref dest, value.Length);
-        Unsafe.CopyBlockUnaligned(ref Unsafe.Add(ref dest, 4), ref src, (uint)srcLength);
+        UnmanagedLayout.CopyToWire<T>(ref Unsafe.Add(ref dest, 4), ref src, (uint)srcLength);
 
         Advance(allocSize);
     }
@@ -683,11 +684,11 @@ public ref partial struct MemoryPackWriter<TBufferWriter>
 
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>())
         {
-            var srcLength = Unsafe.SizeOf<T>() * value.Length;
+            var srcLength = UnmanagedLayout.SizeOf<T>() * value.Length;
             ref var dest = ref GetSpanReference(srcLength);
             ref var src = ref Unsafe.As<T, byte>(ref MemoryMarshal.GetReference(value)!);
 
-            Unsafe.CopyBlockUnaligned(ref dest, ref src, (uint)srcLength);
+            UnmanagedLayout.CopyToWire<T>(ref dest, ref src, (uint)srcLength);
 
             Advance(srcLength);
             return;
