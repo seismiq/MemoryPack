@@ -7,17 +7,14 @@ name: Seismiq-Publish
 #
 # This workflow exists only on seismiq/release. It is not part of what is offered upstream.
 
+# To publish: push a tag seismiq-<n> on seismiq/release, n being the n of <MemoryPack version>-seismiq.<n> and new
+# every time. (GitHub only starts a workflow by hand when its file is on the default branch, which this one is not.)
+#   git tag seismiq-3 && git push origin seismiq-3
+
 on:
-  workflow_dispatch:
-    inputs:
-      build:
-        description: "n of <MemoryPack version>-seismiq.<n>. Use a new one every time."
-        required: true
-      dry-run:
-        description: "dry-run: true = test and pack, do not publish."
-        required: true
-        default: false
-        type: boolean
+  push:
+    tags:
+      - "seismiq-[0-9]+"
 
 permissions:
   contents: read
@@ -45,9 +42,8 @@ jobs:
           node-version: 24
       - name: Versions
         id: versions
-        env:
-          BUILD: ${{ inputs.build }}
         run: |
+          BUILD="${GITHUB_REF_NAME#seismiq-}"
           if ! [[ "$BUILD" =~ ^[0-9]+$ ]]; then echo "build must be a number"; exit 1; fi
           upstream=$(grep -o '"version": *"[^"]*"' src/MemoryPack.Unity/Assets/MemoryPack.Unity/package.json | sed -E 's/.*"([^"]*)"$/\1/')
           if ! [[ "$upstream" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "can not read the upstream version: '$upstream'"; exit 1; fi
@@ -79,5 +75,4 @@ jobs:
           name: nuget
           path: ./publish
       - name: Publish
-        if: ${{ !inputs.dry-run }}
         run: dotnet nuget push ./publish/*.nupkg --source https://nuget.pkg.github.com/seismiq/index.json --api-key ${{ secrets.GITHUB_TOKEN }}
