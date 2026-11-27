@@ -69,7 +69,7 @@ jobs:
           -p:InformationalVersion=${{ steps.versions.outputs.package }}+${{ github.sha }}
           -p:RepositoryUrl=https://github.com/seismiq/MemoryPack
           -p:PackageProjectUrl=https://github.com/seismiq/MemoryPack
-          "-p:Description=Seismiq's build of MemoryPack.Core ${{ steps.versions.outputs.upstream }} with MemoryPack.UseCoreClrUnmanagedLayout. Same assembly name and version as MemoryPack.Core, higher file version."
+          "-p:Description=Seismiq build of MemoryPack.Core ${{ steps.versions.outputs.upstream }} with the MemoryPack.UseCoreClrUnmanagedLayout switch. Same assembly name and version as MemoryPack.Core and a higher file version."
       - uses: actions/upload-artifact@v4
         with:
           name: nuget
