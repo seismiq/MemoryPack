@@ -1,0 +1,83 @@
+name: Seismiq-Publish
+
+# Seismiq's own build of MemoryPack.Core, published to Seismiq's GitHub Packages feed as Seismiq.MemoryPack.Core.
+# It is the upstream release this branch is based on, plus the changes Seismiq is waiting for upstream to take
+# (feature/coreclr-wire-layout). The assembly keeps the name and the version of the upstream one and gets a higher
+# file version, so a project that references both packages publishes this one.
+#
+# This workflow exists only on seismiq/release. It is not part of what is offered upstream.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "n of <MemoryPack version>-seismiq.<n>. Use a new one every time."
+        required: true
+      dry-run:
+        description: "dry-run: true = test and pack, do not publish."
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: seismiq-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # the tests target net8.0, the SDK below runs them on its own runtime.
+      DOTNET_ROLL_FORWARD: Major
+      DOTNET_NOLOGO: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Versions
+        id: versions
+        env:
+          BUILD: ${{ inputs.build }}
+        run: |
+          if ! [[ "$BUILD" =~ ^[0-9]+$ ]]; then echo "build must be a number"; exit 1; fi
+          upstream=$(grep -o '"version": *"[^"]*"' src/MemoryPack.Unity/Assets/MemoryPack.Unity/package.json | sed -E 's/.*"([^"]*)"$/\1/')
+          if ! [[ "$upstream" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "can not read the upstream version: '$upstream'"; exit 1; fi
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          echo "package=$upstream-seismiq.$BUILD" >> "$GITHUB_OUTPUT"
+          echo "file=$upstream.$((1000 + BUILD))" >> "$GITHUB_OUTPUT"
+          echo "Seismiq.MemoryPack.Core $upstream-seismiq.$BUILD (assembly $upstream.0, file $upstream.$((1000 + BUILD)))" >> "$GITHUB_STEP_SUMMARY"
+      - name: Test
+        run: dotnet test tests/MemoryPack.Tests -c Release
+      - name: Check the layout on WebAssembly
+        run: |
+          dotnet workload install wasm-tools
+          ./sandbox/WasmLayoutCheck/compare.sh
+      - name: Pack
+        run: >
+          dotnet pack src/MemoryPack.Core -c Release -o ./publish
+          -p:IsPackable=true
+          -p:PackageId=Seismiq.MemoryPack.Core
+          -p:Version=${{ steps.versions.outputs.upstream }}
+          -p:AssemblyVersion=${{ steps.versions.outputs.upstream }}.0
+          -p:FileVersion=${{ steps.versions.outputs.file }}
+          -p:PackageVersion=${{ steps.versions.outputs.package }}
+          -p:InformationalVersion=${{ steps.versions.outputs.package }}+${{ github.sha }}
+          -p:RepositoryUrl=https://github.com/seismiq/MemoryPack
+          -p:PackageProjectUrl=https://github.com/seismiq/MemoryPack
+          "-p:Description=Seismiq's build of MemoryPack.Core ${{ steps.versions.outputs.upstream }} with MemoryPack.UseCoreClrUnmanagedLayout. Same assembly name and version as MemoryPack.Core, higher file version."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget
+          path: ./publish
+      - name: Publish
+        if: ${{ !inputs.dry-run }}
+        run: dotnet nuget push ./publish/*.nupkg --source https://nuget.pkg.github.com/seismiq/index.json --api-key ${{ secrets.GITHUB_TOKEN }}
